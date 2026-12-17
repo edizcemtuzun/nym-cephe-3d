@@ -104,6 +104,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&
 const NAMES={buton:'Buton',kopyala:'Mesajı kopyaladı',eposta:'E-posta butonu',dm:'Instagram DM butonu',filtre:'Filtre',arama:'Arama'};
 let K='';try{K=new URLSearchParams(location.search).get('k')||localStorage.getItem('nympanel')||''}catch{}
 let D=null,DUR=[],DF='Hepsi';
+const gl=g=>{const d=new Date(g.slice(0,10)+'T12:00');return isNaN(d)?g:d.toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'short'})+' · '+g.slice(11,16)};
 function renderTalep(){
   const T=D.talep,q=($('tq').value||'').toLocaleLowerCase('tr');
   const cnt=s=>T.filter(x=>x.durum===s).length;
@@ -112,7 +113,8 @@ function renderTalep(){
   $('talep').innerHTML=L.length?L.map(x=>`<article class="tk" data-id="${x.id}">
     <div><h3>${esc(x.ad)}<span class="st ${esc(x.durum.split(' ')[0])}">${esc(x.durum)}</span></h3>
       <p class="meta"><a style="color:var(--cream)" href="https://instagram.com/${esc(x.ig.replace(/^@/,''))}">${esc(x.ig)}</a>${x.eposta?' · '+esc(x.eposta):''}${x.telefon?' · '+esc(x.telefon):''}</p>
-      <p class="meta">${esc(x.ts.slice(0,16))} · kaynak: ${esc(x.kaynak||'doğrudan')}</p>
+      ${x.gelis?`<p class="meta" style="color:var(--white);font-weight:700">Geliş: ${esc(gl(x.gelis))}</p>`:''}
+      <p class="meta">Başvuru ${esc(x.ts.slice(0,16))} · kaynak: ${esc(x.kaynak||'doğrudan')}</p>
       <div class="ms">${x.markalar.split(' | ').filter(Boolean).map(m=>`<span>${esc(m)}</span>`).join('')}</div>
       ${x.notu?`<p style="margin-top:10px;font-size:13px">“${esc(x.notu)}”</p>`:''}</div>
     <div><select aria-label="Durum">${DUR.map(d=>`<option${d===x.durum?' selected':''}>${esc(d)}</option>`).join('')}</select>
@@ -150,7 +152,7 @@ $('refresh').addEventListener('click',load);
 $('dchips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;DF=c.dataset.d;renderTalep()});
 $('tq').addEventListener('input',()=>D&&renderTalep());
 $('talep').addEventListener('click',async e=>{const b=e.target.closest('.save .btn');if(!b)return;const a=b.closest('.tk'),id=+a.dataset.id,durum=a.querySelector('select').value,ic_not=a.querySelector('textarea').value;b.disabled=true;b.textContent='Kaydediliyor…';let r;try{r=await fetch(APP,{method:'POST',headers:{'content-type':'text/plain;charset=utf-8'},body:JSON.stringify({a:'durum',k:K,id,durum,ic_not})}).then(r=>r.json())}catch{r={ok:false}}b.disabled=false;b.textContent=r.ok?'Kaydedildi':'Kaydedilemedi';const x=D.talep.find(t=>t.id===id);if(r.ok&&x){x.durum=durum;x.ic_not=ic_not;x.guncel=r.guncel;setTimeout(renderTalep,900)}else setTimeout(()=>b.textContent='Kaydet',1800)});
-$('csv').addEventListener('click',async()=>{if(!D)return;const rows=[['Tarih','Ad','Instagram','E-posta','Telefon','Markalar','Not','Kaynak','Durum','İç not'],...D.talep.map(x=>[x.ts,x.ad,x.ig,x.eposta,x.telefon,x.markalar,x.notu,x.kaynak,x.durum,x.ic_not])];const txt=rows.map(r=>r.map(c=>String(c??'').replace(/\t|\n/g,' ')).join('\t')).join('\n');const b=$('csv');try{await navigator.clipboard.writeText(txt);b.textContent='Kopyalandı, tabloya yapıştırın'}catch{b.textContent='Kopyalanamadı'}setTimeout(()=>b.textContent='Başvuruları kopyala',2600)});
+$('csv').addEventListener('click',async()=>{if(!D)return;const rows=[['Tarih','Ad','Instagram','E-posta','Telefon','Geliş','Markalar','Not','Kaynak','Durum','İç not'],...D.talep.map(x=>[x.ts,x.ad,x.ig,x.eposta,x.telefon,x.gelis||'',x.markalar,x.notu,x.kaynak,x.durum,x.ic_not])];const txt=rows.map(r=>r.map(c=>String(c??'').replace(/\t|\n/g,' ')).join('\t')).join('\n');const b=$('csv');try{await navigator.clipboard.writeText(txt);b.textContent='Kopyalandı, tabloya yapıştırın'}catch{b.textContent='Kopyalanamadı'}setTimeout(()=>b.textContent='Başvuruları kopyala',2600)});
 load();setInterval(()=>{const f=document.activeElement;if(!$('app').hidden&&!(f&&f.closest&&f.closest('.tk,#tq')))load()},60000);
 }
 </script>
